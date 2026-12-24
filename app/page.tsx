@@ -14,6 +14,8 @@ type Status = {
   lastSyncAt: string | null;
   lastSyncNotes: string[];
   smtpConfigured: boolean;
+  modelConfigured: boolean;
+  modelName: string;
   topJobs: Job[];
 };
 
@@ -135,9 +137,14 @@ export default function HomePage() {
             <p className="muted">Última busca: {status.lastSyncNotes.join(" · ")}</p>
           ) : null}
           <p className="muted">
+            {status.modelConfigured
+              ? `Agentes ativos com ${status.modelName}: revisam a vaga, adaptam o currículo e decidem o envio.`
+              : "Sem OPENAI_API_KEY, o currículo e a carta saem do modelo local. Os agentes de LLM ficam desligados."}
+          </p>
+          <p className="muted">
             {status.smtpConfigured
-              ? "SMTP configurado: vagas com e-mail de candidatura podem receber o currículo automaticamente."
-              : "Sem SMTP, o app prepara currículo e carta e deixa o link oficial para você concluir a candidatura."}
+              ? "SMTP configurado: o agente de envio pode mandar o currículo quando a vaga publica um e-mail."
+              : "Sem SMTP, o agente de envio prepara a candidatura e deixa o link oficial."}
           </p>
         </>
       )}

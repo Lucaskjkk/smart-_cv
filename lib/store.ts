@@ -31,7 +31,14 @@ async function readStore(): Promise<Store> {
     return {
       profile: parsed.profile ?? null,
       jobs: Array.isArray(parsed.jobs) ? parsed.jobs : [],
-      applications: Array.isArray(parsed.applications) ? parsed.applications : [],
+      applications: Array.isArray(parsed.applications)
+        ? parsed.applications.map((item) => ({
+            ...item,
+            fitScore: item.fitScore ?? null,
+            usedLlm: Boolean(item.usedLlm),
+            steps: Array.isArray(item.steps) ? item.steps : [],
+          }))
+        : [],
       lastSyncAt: parsed.lastSyncAt ?? null,
       lastSyncNotes: Array.isArray(parsed.lastSyncNotes) ? parsed.lastSyncNotes : [],
     };

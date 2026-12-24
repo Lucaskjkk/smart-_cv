@@ -1,6 +1,7 @@
 import type { Job, Profile } from "./types";
 import { clip } from "./text";
 
+
 function skillsLine(job: Job, profile: Profile): string {
   const skills = job.matchedSkills.length > 0 ? job.matchedSkills : profile.skills.slice(0, 6);
   return skills.length > 0 ? skills.join(", ") : "as experiências descritas no currículo";
@@ -52,39 +53,4 @@ export function buildTailoredResume(profile: Profile, job: Job): string {
   const body = profile.resumeText.trim() || "Currículo ainda não foi colado no perfil.";
 
   return [header, "", focus, "", skills, "", body].filter((block) => block !== "").join("\n");
-}
-
-export async function maybeRewriteWithModel(profile: Profile, job: Job, draft: string): Promise<string> {
-  const key = process.env.OPENAI_API_KEY?.trim();
-  if (!key) return draft;
-
-  const model = process.env.OPENAI_MODEL?.trim() || "gpt-4o-mini";
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.3,
-      messages: [
-        {
-          role: "system",
-          content:
-            "Reescreva a carta em português, em primeira pessoa, sem inventar experiências, empresas, números ou formação que não estejam no currículo. Mantenha no máximo 220 palavras.",
-        },
-        {
-          role: "user",
-          content: `Vaga: ${job.title} na ${job.company}\nDescrição: ${clip(job.description, 1800)}\n\nCurrículo:\n${clip(profile.resumeText, 3500)}\n\nRascunho:\n${draft}`,
-        },
-      ],
-    }),
-    signal: AbortSignal.timeout(20000),
-  });
-
-  if (!response.ok) return draft;
-  const data = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
-  const text = data.choices?.[0]?.message?.content?.trim();
-  return text || draft;
 }
