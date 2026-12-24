@@ -1,0 +1,24 @@
+# dependencies
+node_modules/
+
+# next
+.next/
+out/
+
+# local data — never commit personal profile, resume, jobs or applications
+data/
+*.local.json
+
+# env and secrets
+.env
+.env.*
+!.env.example
+
+# logs and OS
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
+
+# test / coverage
+coverage/
