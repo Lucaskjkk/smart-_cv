@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { llmConfigured, llmModel } from "@/lib/llm";
 import { smtpConfigured } from "@/lib/mail";
 import { profileReady } from "@/lib/profile";
 import { getStore } from "@/lib/store";
@@ -19,7 +20,8 @@ export async function GET() {
     lastSyncAt: store.lastSyncAt,
     lastSyncNotes: store.lastSyncNotes,
     smtpConfigured: smtpConfigured(),
-    modelConfigured: Boolean(process.env.OPENAI_API_KEY),
+    modelConfigured: llmConfigured(),
+    modelName: llmConfigured() ? llmModel() : "",
     topJobs: jobs.slice(0, 5),
   });
 }

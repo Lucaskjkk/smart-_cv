@@ -232,6 +232,13 @@ textarea { min-height: 120px; resize: vertical; }
   color: #9d2b2b;
 }
 
+.steps {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+}
+
 .pre {
   white-space: pre-wrap;
   background: #faf6ef;

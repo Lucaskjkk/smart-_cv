@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { runApplicationPipeline } from "./agents/pipeline";
+import { sendApplicationEmail } from "./mail";
 import type { Application, Job, Profile, Store } from "./types";
-import { buildCoverLetter, buildTailoredResume, maybeRewriteWithModel } from "./letter";
-import { sendApplicationEmail, smtpConfigured } from "./mail";
 
 export async function prepareApplications(store: Store, profile: Profile, jobs: Job[]): Promise<Application[]> {
   const already = new Set(store.applications.map((item) => item.jobId));
@@ -12,18 +12,15 @@ export async function prepareApplications(store: Store, profile: Profile, jobs: 
   const created: Application[] = [];
   for (const job of selected) {
     const now = new Date().toISOString();
-    const draft = buildCoverLetter(profile, job);
-    const coverLetter = await maybeRewriteWithModel(profile, job, draft);
-    const tailoredResume = buildTailoredResume(profile, job);
-    const canEmail = Boolean(job.applyEmail && smtpConfigured() && profile.email);
+    const pipeline = await runApplicationPipeline(profile, job);
+    const coverLetter = pipeline.packet.coverLetter;
+    const tailoredResume = pipeline.packet.resume;
 
     let status: Application["status"] = "prepared";
     let channel: Application["channel"] = job.applyEmail ? "email" : "external";
-    let note = job.applyEmail
-      ? `A vaga publica o e-mail ${job.applyEmail}. O envio automático só acontece se o SMTP estiver configurado.`
-      : "A candidatura precisa ser concluída no link oficial da vaga. O currículo e a carta já estão prontos.";
+    let note = pipeline.send.reason;
 
-    if (canEmail && job.applyEmail) {
+    if (pipeline.send.action === "send_email" && job.applyEmail) {
       try {
         await sendApplicationEmail({
           to: job.applyEmail,
@@ -33,7 +30,7 @@ export async function prepareApplications(store: Store, profile: Profile, jobs: 
         });
         status = "sent";
         channel = "email";
-        note = `Currículo enviado para ${job.applyEmail}.`;
+        note = `Currículo adaptado enviado para ${job.applyEmail}.`;
       } catch (error) {
         note = error instanceof Error ? `Falha no envio: ${error.message}` : "Falha no envio do e-mail.";
       }
@@ -50,6 +47,9 @@ export async function prepareApplications(store: Store, profile: Profile, jobs: 
       channel,
       coverLetter,
       tailoredResume,
+      fitScore: pipeline.fit?.fitScore ?? null,
+      usedLlm: pipeline.usedLlm,
+      steps: pipeline.steps,
       createdAt: now,
       updatedAt: now,
       note,

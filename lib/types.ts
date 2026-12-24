@@ -39,6 +39,13 @@ export type Job = {
 
 export type ApplicationStatus = "prepared" | "sent" | "opened" | "skipped";
 
+export type ApplicationAgentStep = {
+  agent: "review" | "adapt" | "resume" | "send";
+  title: string;
+  status: "done" | "skipped" | "failed";
+  summary: string;
+};
+
 export type Application = {
   id: string;
   jobId: string;
@@ -50,6 +57,9 @@ export type Application = {
   channel: "email" | "external";
   coverLetter: string;
   tailoredResume: string;
+  fitScore: number | null;
+  usedLlm: boolean;
+  steps: ApplicationAgentStep[];
   createdAt: string;
   updatedAt: string;
   note: string;
